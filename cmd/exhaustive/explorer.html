@@ -1,0 +1,248 @@
+<title>Winning lines</title>
+<meta name="claude:search" content="An interactive explorer for every winning line found from a Scrabble endgame position. Each winning continuation is a small board card showing your move in teal and the opponent's reply in amber; choose one to play it onto the full tournament board and see the next set of cards, down to the final margin. Looks like a tournament board beside a spread of board snapshots; also known as a move tree or endgame solver viewer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday: a careful study aid for a game you love
+   IDEA a tournament board on baize, with every winning reply laid out beside it as snapshot boards
+   PICTURE the full board live at the current turn; the choices are themselves small boards
+   COLOUR baize green, ivory tiles, classic premiums, teal for you, amber for them, blue for blanks
+   TYPE system sans for the interface; geometric bold for tile faces
+   LAYOUT laptop: big board with line strip | grid of board cards; phone: board, strip, cards in two columns */
+:root{color-scheme:light dark;--bg:light-dark(#eef2ec,#0e2018);--band:light-dark(#1d4734,#0a1912);--bandink:#eef3ea;--bandsoft:#b9cdbf;--panel:light-dark(#ffffff,#15301f);--line:light-dark(#d3dccf,#26432f);--ink:light-dark(#17221b,#e6efe6);--soft:light-dark(#5b695f,#9fb3a5);--you:light-dark(#0b8a6c,#2cc79f);--them:light-dark(#b97806,#f0b43c);--blank:#1f5fd6;--blanktxt:light-dark(#1f5fd6,#86b2ff);--wood:#7a4e2a;--wooddeep:#5d3a1e;--sq:#e3d8b8;--tw:#d8473a;--dw:#efaa9c;--tl:#3b82c4;--dl:#aed5ec;--tile:#f7eed6;--tileedge:#cdb98c;--tileink:#2a2016}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.top{background:var(--band);color:var(--bandink);padding-block:18px 16px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px}
+.top h1{margin:0;font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.02em;font-weight:750}
+.sub{margin:4px 0 0;color:var(--bandsoft);font-size:14px}
+.figs{display:flex;flex-wrap:wrap;gap:8px 26px}
+.fig b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig span{font-size:13px;color:var(--bandsoft)}
+.fig.lead b{color:#7ee2c1}
+main{display:grid;gap:22px;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}#stage{position:sticky;top:12px;align-self:start}}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x proximity;border-bottom:1px solid var(--line);padding-bottom:12px}
+.step{flex:0 0 auto;width:78px;border:0;background:transparent;padding:0;cursor:pointer;text-align:left;scroll-snap-align:start}
+.step .mini{border-radius:6px;padding:3px}
+.step span{display:block;font-size:12px;color:var(--soft);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step span b{color:var(--ink)}
+.step[aria-current=true] .mini{box-shadow:0 0 0 2px var(--you)}
+.step.home .mini{display:grid;place-items:center;aspect-ratio:1;color:#f0dcc0;font-weight:700;font-size:13px}
+.boardwrap{max-width:min(100%,calc(100svh - 190px));min-width:min(100%,420px);margin-inline:auto;background:var(--wood);border-radius:14px;padding:clamp(8px,1.4vw,14px);box-shadow:inset 0 0 0 2px var(--wooddeep),0 10px 24px -14px #000}
+.grid{container-type:inline-size;display:grid;grid-template-columns:.6fr repeat(15,1fr);gap:2px}
+.lab{display:grid;place-items:center;color:#f0dcc0;font-size:clamp(9px,2.1cqw,13px);font-weight:600}
+.sq{aspect-ratio:1;background:var(--sq);border-radius:2px;display:grid;place-items:center;position:relative;color:#ffffffcc;font-size:clamp(6px,1.9cqw,11px);font-weight:700;letter-spacing:-.02em}
+.sq.tw{background:var(--tw)}.sq.dw{background:var(--dw);color:#7a2c22aa}.sq.tl{background:var(--tl)}.sq.dl{background:var(--dl);color:#24577aaa}.sq.st{background:var(--dw);color:#7a2c22}
+.t{position:absolute;inset:0;background:var(--tile);border-radius:3px;box-shadow:inset 0 -2px 0 var(--tileedge),0 1px 1px #0005;display:grid;place-items:center;color:var(--tileink);font:800 clamp(10px,4.4cqw,26px)/1 "Avenir Next","Futura","Century Gothic","Segoe UI",sans-serif}
+.t sub{position:absolute;right:9%;bottom:6%;font-size:.4em;font-weight:700}
+.t.b{color:var(--blank)}
+.t.p{box-shadow:inset 0 -2px 0 var(--tileedge),0 0 0 2px var(--you),0 0 10px var(--you)}
+.t.o{box-shadow:inset 0 -2px 0 var(--tileedge),0 0 0 2px var(--them),0 0 10px var(--them)}
+.t.new{animation:drop .42s cubic-bezier(.2,.9,.25,1.25) both;animation-delay:calc(var(--i)*55ms)}
+.t.ghost{opacity:.82;animation:none}
+@keyframes drop{from{transform:translateY(-35%) scale(1.25);opacity:0}to{transform:none;opacity:1}}
+.racks,.under,.adj{max-width:min(100%,calc(100svh - 190px));min-width:min(100%,420px);margin-inline:auto}
+.racks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.rack{display:flex;align-items:center;gap:10px}
+.rack .who{font-size:13px;min-width:4.4em}
+.rack .who b{display:block;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}
+.rack.you .who b{color:var(--you)}.rack.them .who b{color:var(--them)}
+.tray{flex:1;display:flex;gap:3px;background:var(--wood);padding:5px 6px 7px;border-radius:5px;min-height:38px;container-type:inline-size}
+.tray .t{position:relative;inset:auto;width:min(13.5cqw,30px);aspect-ratio:1;font-size:min(7.5cqw,17px)}
+.tray .none{color:#f0dcc0;font-size:12px;align-self:center;padding-left:4px}
+.under{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
+.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.key .k1::before{background:var(--you)}.key .k2::before{background:var(--them)}.key .k3::before{background:var(--blank)}
+.btns{display:flex;gap:6px}
+.btn{padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:14px}
+.btn.go{background:var(--you);color:var(--panel);border-color:var(--you);font-weight:650}
+.btn:disabled{opacity:.45;cursor:default}
+.adj{font-size:13px;color:var(--soft);margin:8px 0 0}
+#side{display:grid;gap:12px;align-content:start}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 14px}
+.head h2{margin:0;font-size:19px;line-height:1.2;letter-spacing:-.01em}
+.head p{margin:2px 0 0;color:var(--soft);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools input{flex:1 1 180px;font:16px/1.3 inherit;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;color:var(--soft);padding:8px 11px;font-size:13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--you);color:var(--panel)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+@media(max-width:520px){.cards{grid-template-columns:1fr 1fr;gap:10px}}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px;cursor:pointer;text-align:left;display:grid;gap:7px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s}
+.card[aria-current=true]{border-color:var(--you);box-shadow:0 0 0 2px var(--you)}
+.card:hover,.card:focus-visible{transform:translateY(-3px);border-color:var(--you);box-shadow:0 10px 20px -14px #000}
+.mini{position:relative;aspect-ratio:1;background:var(--wood);border-radius:7px;padding:4px;container-type:inline-size}
+.mini .surf{position:absolute;inset:4px;background-image:var(--premsoft);background-size:calc(1500% / var(--k)) calc(1500% / var(--k));background-position:calc(var(--x0) / (15 - var(--k) + .0001) * 100%) calc(var(--y0) / (15 - var(--k) + .0001) * 100%);border-radius:2px}
+.mini i{position:absolute;width:calc((100% - 8px) / var(--k) - 1px);height:calc((100% - 8px) / var(--k) - 1px);display:grid;place-items:center;background:var(--tile);border-radius:2px;font:800 calc(100cqw / var(--k) * .56)/1 "Avenir Next","Futura","Segoe UI",sans-serif;font-style:normal;color:var(--tileink);box-shadow:inset 0 -1px 0 var(--tileedge)}
+.mini i.b{color:var(--blank)}
+.mini i.p{background:var(--you);color:light-dark(#fff,#04261b);box-shadow:none;z-index:1}
+.mini i.o{background:var(--them);color:#2a1a00;box-shadow:none;z-index:1}
+.mini i.p.b,.mini i.o.b{text-decoration:underline;text-underline-offset:1px}
+.mini .z{position:absolute;right:6px;bottom:5px;font-size:10px;line-height:1;color:#f0dcc0;background:#0006;padding:2px 4px;border-radius:4px;font-weight:600}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:baseline}
+.cap .w{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.w i,.rw i{font-style:normal;color:var(--blanktxt);text-transform:lowercase}
+.cap .s{color:var(--you);font-weight:700;font-variant-numeric:tabular-nums}
+.cap .rw{color:var(--them);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap .rs{color:var(--them);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.cap .out{color:var(--soft);font-size:13px}
+.tags{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--soft)}
+.tags b{color:var(--you);font-variant-numeric:tabular-nums}
+.more{grid-column:1/-1;padding:10px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--soft);cursor:pointer}
+.result{padding:18px;border-radius:12px;background:color-mix(in srgb,var(--you) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--you) 40%,var(--line))}
+.result b{font-size:34px;display:block;line-height:1.05;color:var(--you);letter-spacing:-.02em}
+.result span{color:var(--soft);font-size:14px}
+.empty{color:var(--soft);padding:8px 2px;margin:0}
+@media(prefers-reduced-motion:reduce){.t.new{animation:none}.card{transition:none}.card:hover{transform:none}}
+</style>
+
+<header class="top">
+<div><h1>Winning lines</h1><p class="sub" id="sub"></p></div>
+<div class="figs" id="figs"></div>
+</header>
+
+<main>
+<section id="stage" aria-label="Board">
+<div class="boardwrap"><div class="grid" id="board"></div></div>
+<div class="racks">
+<div class="rack you"><div class="who">You<b id="ps"></b></div><div class="tray" id="pr"></div></div>
+<div class="rack them"><div class="who">Them<b id="os"></b></div><div class="tray" id="or"></div></div>
+</div>
+<p class="adj" id="adj" hidden></p>
+<div class="under">
+<div class="key"><span class="k1">Your move</span><span class="k2">Their reply</span><span class="k3">Blank</span></div>
+<div class="btns"><button class="btn" id="back" title="Back one turn (left arrow)">Back</button><button class="btn go" id="play">Play best line</button></div>
+</div>
+</section>
+
+<section id="side" aria-label="Winning continuations">
+<nav class="strip" id="strip" aria-label="Your line so far"></nav>
+<div class="head"><div><h2 id="h"></h2><p id="hp"></p></div></div>
+<div class="tools" id="tools">
+<input type="search" id="q" placeholder="Find a move: QUA, 15M" autocomplete="off" aria-label="Find a move anywhere in the winning lines">
+<div class="seg" role="group" aria-label="Order cards by">
+<button data-s="best" aria-pressed="true">Margin</button><button data-s="paths" aria-pressed="false">Lines</button><button data-s="score" aria-pressed="false">Score</button><button data-s="alpha" aria-pressed="false">A–Z</button>
+</div>
+</div>
+<div id="result"></div>
+<div class="cards" id="cards"></div>
+</section>
+</main>
+
+__DATA__
+<script>
+{
+const VAL={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
+const D=JSON.parse(document.getElementById('meta').textContent),A={};
+for(const el of document.querySelectorAll('script[data-a]')){const v=JSON.parse(el.textContent);(A[el.dataset.a]||(A[el.dataset.a]=[])).push(v)}
+const col=k=>{const parts=A[k]||[];let len=0;for(const p of parts)len+=p.length;const out=k==='s'?new Array(len):new Int32Array(len);let o=0;for(const p of parts)for(let i=0;i<p.length;i++)out[o++]=p[i];return out};
+const S=col('s'),mp=col('mp'),mk=col('mk'),mc=col('mc'),mt=col('mt'),ms=col('ms'),md=col('md'),np=col('np'),na=col('na'),nb=col('nb'),nl=col('nn'),nk=col('nk'),kd=col('kd'),fo=col('fo'),fa=col('fa'),fb=col('fb'),fc=col('fc');
+const M=Array.from(mp,(p,i)=>({p:p?'P':'O',k:mk[i],c:S[mc[i]],t:S[mt[i]],s:ms[i],d:S[md[i]]}));
+const kidsArr=i=>Array.from(kd.subarray(nk[i],nk[i+1])),finObj=i=>{const f={};for(let j=fo[i];j<fo[i+1];j++)f[fa[j]+'-'+fb[j]]=fc[j];return f};
+const P=D.position,n=np.length,roots=kidsArr(0),off=P.playerFirst?0:1;
+const mvText=(mv,w)=>[mv.c,w,'+'+mv.s].filter(Boolean).join(' ');
+const PREM={};
+const put=(k,list)=>list.forEach(([r,c])=>{for(const[a,b]of[[r,c],[c,r],[14-r,c],[r,14-c],[14-r,14-c],[c,14-r],[14-c,r],[14-c,14-r]])PREM[a*15+b]=k});
+put('tw',[[0,0],[0,7]]);put('dw',[[1,1],[2,2],[3,3],[4,4]]);put('tl',[[1,5],[5,5]]);put('dl',[[0,3],[2,6],[3,7],[6,6]]);PREM[112]='st';
+{const css=getComputedStyle(document.documentElement),col={tw:'--tw',dw:'--dw',tl:'--tl',dl:'--dl',st:'--dw'},sq=css.getPropertyValue('--sq').trim();let s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">';for(let i=0;i<225;i++){const x=i%15*10+.5,y=Math.floor(i/15)*10+.5;s+='<rect x="'+x+'" y="'+y+'" width="9" height="9" rx="1" fill="'+sq+'"/>';if(PREM[i])s+='<rect x="'+x+'" y="'+y+'" width="9" height="9" rx="1" fill="'+css.getPropertyValue(col[PREM[i]]).trim()+'" opacity=".42"/>'}document.documentElement.style.setProperty('--premsoft','url("data:image/svg+xml,'+encodeURIComponent(s+'</svg>')+'")')}
+const best=new Array(n).fill(-1e9),depth=new Array(n).fill(0);
+for(let i=n-1;i>=0;i--){for(const k in finObj(i)){const[a,b]=k.split('-').map(Number);best[i]=Math.max(best[i],a-b)}for(const c of kidsArr(i))best[i]=Math.max(best[i],best[c])}
+for(let i=1;i<n;i++)depth[i]=depth[np[i]]+1;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const sgn=v=>(v>0?'+':'')+v;
+const $=s=>document.getElementById(s);
+function geo(c){let m=c.match(/^([A-O])(\d+)$/);if(m)return{r:+m[2]-1,c:m[1].charCodeAt(0)-65,v:true};m=c.match(/^(\d+)([A-O])$/);return m?{r:+m[1]-1,c:m[2].charCodeAt(0)-65,v:false}:null}
+function initBoard(){const b=[];P.board.forEach((row,r)=>[...row].forEach((ch,c)=>{b[r*15+c]=ch==='.'?null:ch}));return b}
+function word(mv,b){if(mv.k===2)return'PASS';if(mv.k===1)return'EXCH '+mv.t;const g=geo(mv.c);let w='';[...mv.t].forEach((ch,i)=>{const r=g.v?g.r+i:g.r,c=g.v?g.c:g.c+i;w+=ch==='.'?(b[r*15+c]||'?'):ch});return w}
+const wordHTML=w=>[...w].map(ch=>ch>='a'&&ch<='z'?'<i>'+ch+'</i>':esc(ch)).join('');
+function lineOf(id){const out=[];while(id>0){out.push(id);id=np[id]}return out.reverse()}
+function apply(st,mv,cls){
+ const rk=mv.p==='P'?'pr':'or';
+ if(mv.k===0){const g=geo(mv.c);[...mv.t].forEach((ch,i)=>{if(ch==='.')return;const r=g.v?g.r+i:g.r,c=g.v?g.c:g.c+i;st.b[r*15+c]=ch;if(cls)st.mark[r*15+c]=cls;const L=ch>='a'?'?':ch,j=st[rk].indexOf(L);if(j>=0)st[rk].splice(j,1)})}
+ if(mv.k===1)[...mv.t].forEach(ch=>{const j=st[rk].indexOf(ch);if(j>=0)st[rk].splice(j,1)});
+ if(mv.d)st[rk].push(...mv.d);
+ if(mv.p==='P')st.ps+=mv.s;else st.os+=mv.s;
+}
+const cache=new Map();
+function stateAt(id){if(cache.has(id)){const s=cache.get(id);return{b:s.b.slice(),mark:{...s.mark},pr:s.pr.slice(),or:s.or.slice(),ps:s.ps,os:s.os}}
+ let st;if(id===0)st={b:initBoard(),mark:{},pr:[...P.prack],or:[...P.orack],ps:P.pscore,os:P.oscore};else{st=stateAt(np[id]);st.mark={};if(na[id]>=0)apply(st,M[na[id]],'p');if(nb[id]>=0)apply(st,M[nb[id]],'o')}
+ if(cache.size>4000)cache.clear();
+ cache.set(id,{b:st.b.slice(),mark:{...st.mark},pr:st.pr.slice(),or:st.or.slice(),ps:st.ps,os:st.os});return st}
+function tileHTML(ch,extra,i){const bl=ch>='a'&&ch<='z';return'<div class="t'+(bl?' b':'')+extra+'"'+(i!=null?' style="--i:'+i+'"':'')+'>'+(bl?ch:esc(ch))+(bl||ch==='?'?'':'<sub>'+(VAL[ch]||'')+'</sub>')+'</div>'}
+function drawBoard(st,ghost){
+ let h='<div></div>';for(let c=0;c<15;c++)h+='<div class="lab">'+String.fromCharCode(65+c)+'</div>';
+ let k=0;
+ for(let r=0;r<15;r++){h+='<div class="lab">'+(r+1)+'</div>';for(let c=0;c<15;c++){const i=r*15+c,ch=st.b[i],pr=PREM[i]||'',m=st.mark[i];const lab={tw:'TW',dw:'DW',tl:'TL',dl:'DL',st:'★'}[pr]||'';
+  h+='<div class="sq '+pr+'">'+(ch?tileHTML(ch,m?' '+m+(ghost?' ghost':' new'):'',m?k++:null):lab)+'</div>'}}
+ $('board').innerHTML=h;
+ const tray=a=>a.length?a.map(ch=>tileHTML(ch,'')).join(''):'<span class="none">Rack empty</span>';
+ $('pr').innerHTML=tray(st.pr);$('or').innerHTML=tray(st.or);$('ps').textContent=st.ps;$('os').textContent=st.os;
+}
+function miniHTML(id){const st=stateAt(id);const ks=Object.keys(st.mark).map(Number);let k=15,x0=0,y0=0;
+ if(ks.length){const rs=ks.map(i=>Math.floor(i/15)),cs=ks.map(i=>i%15),r1=Math.min(...rs),r2=Math.max(...rs),c1=Math.min(...cs),c2=Math.max(...cs);k=Math.min(15,Math.max(8,Math.max(r2-r1,c2-c1)+4));x0=Math.max(0,Math.min(15-k,Math.round((c1+c2)/2-(k-1)/2)));y0=Math.max(0,Math.min(15-k,Math.round((r1+r2)/2-(k-1)/2)))}
+ let h='<div class="mini" style="--k:'+k+';--x0:'+x0+';--y0:'+y0+'"><div class="surf"></div>';
+ for(let r=y0;r<y0+k;r++)for(let c=x0;c<x0+k;c++){const i=r*15+c,ch=st.b[i];if(!ch)continue;const m=st.mark[i]||'old';h+='<i class="'+m+(ch>='a'?' b':'')+'" style="left:calc(4px + (100% - 8px) * '+(c-x0)/k+');top:calc(4px + (100% - 8px) * '+(r-y0)/k+')">'+esc(ch)+'</i>'}
+ return h+'</div>'}
+let cur=0,sort='best',shown=24,timer=null;
+function kidsOf(id){const b=stateAt(id).b,ids=kidsArr(id).slice(),key=x=>{const mv=M[na[x]>=0?na[x]:nb[x]];return{best:best[x],paths:nl[x],score:mv.s,w:word(mv,b)}};const a=ids.map(x=>[x,key(x)]);
+ const f={best:(x,y)=>y[1].best-x[1].best||y[1].paths-x[1].paths,paths:(x,y)=>y[1].paths-x[1].paths||y[1].best-x[1].best,score:(x,y)=>y[1].score-x[1].score||y[1].best-x[1].best,alpha:(x,y)=>x[1].w.localeCompare(y[1].w)}[sort];
+ return a.sort((x,y)=>f(x,y)||x[0]-y[0]).map(x=>x[0])}
+function cardHTML(id){if(na[id]<0)return openCardHTML(id);const pb=stateAt(np[id]).b,pm=M[na[id]],om=nb[id]>=0?M[nb[id]]:null;const mid=pb.slice(),st={b:mid,mark:{},pr:[],or:[],ps:0,os:0};apply(st,pm,'');
+ const yw=word(pm,pb),rw=om?word(om,mid):'';
+ return'<button class="card" data-id="'+id+'"'+(id===cur?' aria-current="true"':'')+' title="'+esc(mvText(pm,yw)+(om?', they reply '+mvText(om,rw):', you go out'))+'">'+miniHTML(id)+
+ '<div class="cap"><span class="w">'+wordHTML(yw)+'</span><span class="s">+'+pm.s+'</span>'+(om?'<span class="rw">'+wordHTML(rw)+'</span><span class="rs">+'+om.s+'</span>':'<span class="out">You go out</span><span></span>')+'</div>'+
+ '<div class="tags"><span>'+nl[id]+' line'+(nl[id]===1?'':'s')+'</span><span>best <b>'+sgn(best[id])+'</b></span></div></button>'}
+function openCardHTML(id){const pb=stateAt(np[id]).b,om=M[nb[id]],ow=word(om,pb);
+ return'<button class="card" data-id="'+id+'"'+(id===cur?' aria-current="true"':'')+' title="'+esc('They open '+mvText(om,ow))+'">'+miniHTML(id)+
+ '<div class="cap"><span class="rw">They open '+wordHTML(ow)+'</span><span class="rs">+'+om.s+'</span></div>'+
+ '<div class="tags"><span>'+nl[id]+' line'+(nl[id]===1?'':'s')+'</span><span>best <b>'+sgn(best[id])+'</b></span></div></button>'}
+let index=null;
+function buildIndex(){index=[];for(let i=1;i<n;i++){const b=stateAt(np[i]).b.slice(),parts=[];for(const m of[na[i],nb[i]])if(m>=0){parts.push(M[m].c+' '+word(M[m],b));apply({b,mark:{},pr:[],or:[],ps:0,os:0},M[m],'')}index.push([i,parts.join(' ').toUpperCase()])}}
+function drawSide(){
+ const q=$('q').value.trim().toUpperCase();let ids,h1,hp;
+ if(q){if(!index)buildIndex();ids=index.filter(x=>x[1].includes(q)).map(x=>x[0]).sort((x,y)=>best[y]-best[x]||x-y);h1=ids.length+' move'+(ids.length===1?'':'s')+' match “'+q+'”';hp='From anywhere in the winning lines. Choose one to jump straight to it.'}
+ else{ids=kidsOf(cur);const t=depth[cur]+1-off;
+  if(cur===0&&!P.playerFirst){h1=ids.length===1?'Their opening move':'Their '+ids.length+' possible opening moves';hp='They move first. Choose their move to see your winning replies.'}
+  else{h1=cur===0?(ids.length===1?'One winning first move':ids.length+' winning first moves'):ids.length?(ids.length===1?'One winning move':ids.length+' winning moves')+' for turn '+t:'';hp=cur===0?'Each card is your move in teal and their reply in amber. Hover to preview, choose to play it.':ids.length?'Every card still wins from here.':''}
+  if(!ids.length&&cur){ids=kidsOf(np[cur]);h1=ids.length===1?'The only winning move at turn '+(depth[cur]-off):'All '+ids.length+' winning moves at turn '+(depth[cur]-off);hp='The one you played is outlined. Choose another to compare.'}}
+ $('h').textContent=h1;$('hp').textContent=hp;
+ const fin=finObj(cur),keys=Object.keys(fin);
+ $('result').innerHTML=!q&&keys.length?keys.map(k=>{const[a,b]=k.split('-').map(Number);return'<div class="result"><b>Win by '+(a-b)+'</b><span>Final score '+a+' to '+b+(fin[k]>1?', reached '+fin[k]+' ways':'')+'. '+(depth[cur]-off===1?'One turn':(depth[cur]-off)+' turns')+'.</span></div>'}).join(''):'';
+ let h=ids.slice(0,shown).map(cardHTML).join('');
+ if(ids.length>shown)h+='<button class="more" id="more">Show '+Math.min(24,ids.length-shown)+' more of '+ids.length+'</button>';
+ if(q&&!ids.length)h='<p class="empty">No move in any winning line matches that.</p>';
+ $('cards').innerHTML=h;
+}
+function drawStrip(){const L=lineOf(cur);let h='<button class="step home" data-id="0"'+(cur===0?' aria-current="true"':'')+'><div class="mini" style="--k:15;--x0:0;--y0:0;background:var(--wood)">Start</div><span>'+P.pscore+'–'+P.oscore+'</span></button>';
+ L.forEach((id,i)=>{const pb=stateAt(np[id]).b,pm=M[na[id]>=0?na[id]:nb[id]];h+='<button class="step" data-id="'+id+'"'+(id===cur?' aria-current="true"':'')+' title="'+(na[id]<0?'Their opening':'Turn '+(i+1-off))+'">'+miniHTML(id)+'<span><b>'+(na[id]<0?'They':i+1-off)+'</b> '+wordHTML(word(pm,pb))+'</span></button>'});
+ $('strip').innerHTML=h;const c=$('strip').querySelector('[aria-current=true]');if(c)c.scrollIntoView({block:'nearest',inline:'nearest'})}
+function settle(st,id){const k=Object.keys(finObj(id));$('adj').hidden=true;if(!k.length||kidsArr(id).length)return;const[a,b]=k[0].split('-').map(Number),dp=a-st.ps,dq=b-st.os,bits=[];
+ if(dp>0)bits.push('+'+dp+' to you for the '+st.or.join('')+' left on their rack');if(dp<0)bits.push(dp+' to you for the '+st.pr.join('')+' left on your rack');if(dq>0)bits.push('+'+dq+' to them for the '+st.pr.join('')+' left on your rack');if(dq<0)bits.push(dq+' to them for the '+st.or.join('')+' left on their rack');
+ if(bits.length){$('ps').textContent=a;$('os').textContent=b;$('adj').textContent='Final scores include the end-of-game rack count: '+bits.join('; ')+'.';$('adj').hidden=false}}
+function nextBest(){const k=kidsOf(cur).sort((x,y)=>best[y]-best[x]||nl[y]-nl[x]);return k.length?k[0]:-1}
+function go(id,jump){cur=id;shown=24;const st=stateAt(id);drawBoard(st,false);settle(st,id);drawStrip();drawSide();$('back').disabled=cur===0;$('play').disabled=nextBest()<0&&!timer;
+ if(jump&&innerWidth<900){const r=$('stage').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.4)$('stage').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})}
+ try{history.replaceState(null,'','#n'+id)}catch(e){}}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play best line';$('play').disabled=nextBest()<0}
+$('play').onclick=()=>{if(timer)return stop();$('q').value='';$('play').textContent='Stop';const step=()=>{const nx=nextBest();if(nx<0)return stop();go(nx)};step();if(nextBest()>=0)timer=setInterval(step,1300);else stop()};
+$('back').onclick=()=>{stop();if(cur)go(np[cur])};
+document.addEventListener('click',e=>{if(e.target.id==='more'){shown+=24;drawSide();return}const t=e.target.closest('[data-id]');if(t){stop();if(t.classList.contains('card'))$('q').value='';go(+t.dataset.id,t.classList.contains('card'))}});
+let hov=null;
+$('cards').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const t=e.target.closest('.card');if(!t||t===hov)return;hov=t;drawBoard(stateAt(+t.dataset.id),true)});
+$('cards').addEventListener('pointerleave',()=>{if(!hov)return;hov=null;const st=stateAt(cur);drawBoard(st,true);settle(st,cur)});
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowLeft'&&cur){stop();go(np[cur])}if(e.key==='ArrowRight'){stop();const nx=nextBest();if(nx>=0)go(nx)}});
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{sort=b.dataset.s;shown=24;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawSide()});
+let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>{shown=24;drawSide()},140)};
+const maxBest=best[0];let atMax=0,maxT=0;for(let i=0;i<n;i++){maxT=Math.max(maxT,depth[i]);for(const k in finObj(i)){const[a,b]=k.split('-').map(Number);if(a-b===maxBest)atMax+=finObj(i)[k]}}
+const gap=P.pscore-P.oscore,lead=gap<0?'trailing '+P.pscore+' to '+P.oscore:gap>0?'leading '+P.pscore+' to '+P.oscore:'level at '+P.pscore;
+$('sub').textContent=D.name+': '+(P.playerFirst?'you move first, ':'they move first, ')+lead+', holding '+P.prack+' against '+P.orack+(P.bag?', '+P.bag.length+' in the bag.':', bag empty.');
+const firstCount=P.playerFirst?roots.length:roots.reduce((t,r)=>t+(nk[r+1]-nk[r]),0);
+$('figs').innerHTML=[['lead','+'+maxBest,'widest win'],['',atMax,atMax===1?'line wins by that':'lines win by that'],['',nl[0],'winning lines'],['',firstCount,firstCount===1?'winning first move':'winning first moves'],['',maxT-off,maxT-off===1?'turn at most':'turns at most']].map(([c,v,l])=>'<div class="fig '+c+'"><b>'+v+'</b><span>'+l+'</span></div>').join('');
+const h0=(location.hash.match(/^#n(\d+)$/)||[])[1];go(h0&&+h0<n?+h0:0);
+}
+</script>

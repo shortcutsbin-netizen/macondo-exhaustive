@@ -1,0 +1,46 @@
+# Position file template for exhaustive.
+# Lines starting with # are comments. Section headers are case-insensitive.
+# Copy this file, edit the sections, and run: exhaustive.exe -pos yourfile.spos
+# Or open it in the position builder: exhaustive.exe -build position_template.spos
+
+Board:
+# 15 rows of 15 characters, row 1 at the top, columns A to O left to right.
+# .  empty square
+# A-Z  a tile
+# a-z  a blank standing for that letter
+.......O...B.OF
+.....MIC.ZAIDY.
+..ROTO.T.AREA..
+...BARQUE.ERG..
+..HEX..P..O....
+AMIS.K.L..L....
+.....OYES.E....
+...CERAtINS....
+..DITA.........
+...V.TENT......
+..PIE..........
+..REV..........
+.JO.E..........
+HAWING.........
+OW..TIAN.......
+
+Player Rack:
+# 1 to 7 tiles; ? is an undesignated blank. The player is the side searched.
+DELSUUU
+
+Opponent Rack:
+?DGILNN
+
+Bag:
+# Optional. Tiles still in the bag, in any order. Delete this section for an empty bag.
+F
+
+Player Score:
+377
+
+Opponent Score:
+391
+
+Turn:
+# PLAYER or OPPONENT: who moves first.
+PLAYER

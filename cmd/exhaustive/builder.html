@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Position builder</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2ec,#0e2018);--band:light-dark(#1d4734,#0a1912);--bandink:#eef3ea;--bandsoft:#b9cdbf;--panel:light-dark(#ffffff,#15301f);--line:light-dark(#d3dccf,#26432f);--ink:light-dark(#17221b,#e6efe6);--soft:light-dark(#5b695f,#9fb3a5);--you:light-dark(#0b8a6c,#2cc79f);--them:light-dark(#b97806,#f0b43c);--warn:light-dark(#b3261e,#ff8a80);--blank:#1f5fd6;--wood:#7a4e2a;--wooddeep:#5d3a1e;--sq:#e3d8b8;--tw:#d8473a;--dw:#efaa9c;--tl:#3b82c4;--dl:#aed5ec;--tile:#f7eed6;--tileedge:#cdb98c;--tileink:#2a2016}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.top{background:var(--band);color:var(--bandink);padding-block:18px 16px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top h1{margin:0;font-size:clamp(26px,3vw,36px);line-height:1.05;letter-spacing:-.02em;font-weight:750}
+.sub{margin:4px 0 0;color:var(--bandsoft);font-size:14px}
+main{display:grid;gap:22px;padding-block:20px 40px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}#stage{position:sticky;top:12px;align-self:start}}
+.fit{max-width:min(100%,calc(100svh - 265px));min-width:min(100%,420px);margin-inline:auto}
+.boardwrap{position:relative;background:var(--wood);border-radius:14px;padding:clamp(8px,1.4vw,14px);box-shadow:inset 0 0 0 2px var(--wooddeep),0 10px 24px -14px #000}
+.boardwrap.on{box-shadow:inset 0 0 0 2px var(--wooddeep),0 0 0 3px var(--you),0 10px 24px -14px #000}
+.grid{container-type:inline-size;display:grid;grid-template-columns:.6fr repeat(15,1fr);gap:2px;user-select:none}
+.lab{display:grid;place-items:center;color:#f0dcc0;font-size:clamp(9px,2.1cqw,13px);font-weight:600}
+.sq{aspect-ratio:1;background:var(--sq);border-radius:2px;display:grid;place-items:center;position:relative;color:#ffffffcc;font-size:clamp(6px,1.9cqw,11px);font-weight:700;letter-spacing:-.02em;cursor:text}
+.sq.tw{background:var(--tw)}.sq.dw{background:var(--dw);color:#7a2c22aa}.sq.tl{background:var(--tl)}.sq.dl{background:var(--dl);color:#24577aaa}.sq.st{background:var(--dw);color:#7a2c22}
+.sq.cur{box-shadow:0 0 0 2px var(--you),0 0 12px var(--you);z-index:2}
+.sq.cur::after{content:"";position:absolute;width:0;height:0;border:clamp(3px,1.1cqw,6px) solid transparent;z-index:3}
+.sq.cur.a::after{right:-2px;top:50%;transform:translate(60%,-50%);border-left-color:var(--you)}
+.sq.cur.d::after{bottom:-2px;left:50%;transform:translate(-50%,60%);border-top-color:var(--you)}
+.t{position:absolute;inset:0;background:var(--tile);border-radius:3px;box-shadow:inset 0 -2px 0 var(--tileedge),0 1px 1px #0005;display:grid;place-items:center;color:var(--tileink);font:800 clamp(10px,4.4cqw,26px)/1 "Avenir Next","Futura","Century Gothic","Segoe UI",sans-serif}
+.t sub{position:absolute;right:9%;bottom:6%;font-size:.4em;font-weight:700}
+.t.b{color:var(--blank)}
+.t.fresh{animation:pop .22s cubic-bezier(.2,.9,.25,1.3)}
+@keyframes pop{from{transform:scale(.6);opacity:.3}to{transform:none;opacity:1}}
+#ki{position:absolute;left:12px;top:12px;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.btn{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:14px;line-height:1.2}
+.btn[aria-pressed=true]{background:var(--blank);border-color:var(--blank);color:#fff}
+.btn.go{background:var(--you);border-color:var(--you);color:var(--panel);font-weight:650}
+.btn:disabled{opacity:.45;cursor:default}
+.hint{font-size:13px;color:var(--soft);margin:8px 0 0}
+kbd{font:12px/1 inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--panel)}
+.racks{display:grid;gap:8px;margin-top:12px}
+.rack{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;cursor:text}
+.rack .who{font-size:14px;font-weight:650;white-space:nowrap;min-width:5.2em}
+.tray .none{color:#f0dcc0;font-size:13px;align-self:center;padding-left:4px}
+.rack.you .who{color:var(--you)}.rack.them .who{color:var(--them)}
+.tray{display:flex;flex-wrap:wrap;gap:4px;background:var(--wood);padding:6px 7px 8px;border-radius:6px;min-height:46px;box-shadow:inset 0 0 0 2px var(--wooddeep)}
+.tray.on{box-shadow:inset 0 0 0 2px var(--wooddeep),0 0 0 3px var(--you)}
+.slot{position:relative;width:34px;height:34px;border-radius:4px;background:#00000022;border:0;padding:0;cursor:pointer}
+.slot .t{font-size:18px}
+.slot .t:hover{box-shadow:inset 0 -2px 0 var(--tileedge),0 0 0 2px var(--warn)}
+.caret{width:3px;height:34px;border-radius:2px;background:var(--you);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.caret{animation:none}.t.fresh{animation:none}}
+#side{display:grid;gap:14px;align-content:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h2{margin:0 0 10px;font-size:16px;line-height:1.25}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--soft)}
+label.f input,select{width:100%;padding:8px 10px;border:1px solid color-mix(in srgb,var(--ink) 28%,transparent);border-radius:8px;background:var(--panel);font-size:16px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--soft);padding:9px;font-size:14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--you);color:var(--panel);font-weight:650}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:12px 10px;padding-top:6px}
+.pt{position:relative;aspect-ratio:1;border:0;padding:0;background:transparent;cursor:pointer}
+.pt .t{font-size:17px}
+.pt i{position:absolute;right:-7px;top:-8px;min-width:17px;text-align:center;font:700 10px/1 system-ui,sans-serif;font-style:normal;background:var(--band);color:var(--bandink);border-radius:9px;padding:3px 4px;z-index:1;box-shadow:0 0 0 2px var(--panel)}
+.pt.zero .t{opacity:.3}
+.pt.over i{background:var(--warn);color:#fff}
+.note{font-size:13px;color:var(--soft);margin:8px 0 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#msg{margin:10px 0 0;font-size:14px;min-height:1.5em}
+#msg.ok{color:var(--you)}
+pre{margin:0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;font:13px/1.45 ui-monospace,Consolas,monospace;overflow-x:auto;max-height:360px}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.path{font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.ask{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border:1px solid var(--them);border-radius:8px;background:color-mix(in srgb,var(--them) 10%,var(--panel))}
+.ask span{flex:1 1 220px;font-size:14px}
+#msg.bad{color:var(--warn)}
+.done{grid-column:1/-1;width:100%;max-width:640px;margin:40px auto;text-align:center}
+.done h2{margin:0 0 8px;font-size:22px}
+.done p{margin:0;color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Position builder</h1>
+<p class="sub" id="sub">Type the position onto the board and racks. Nothing is checked here: exhaustive checks the position when it runs.</p>
+</header>
+
+<main id="main">
+<section id="stage" aria-label="Board and racks">
+<div class="fit">
+<div class="boardwrap" id="bw"><input id="ki" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Type tiles"><div class="grid" id="board"></div></div>
+<div class="racks">
+<div class="rack you" data-f="pr"><span class="who">Your rack</span><div class="tray" id="t-pr"></div></div>
+<div class="rack them" data-f="or"><span class="who">Their rack</span><div class="tray" id="t-or"></div></div>
+</div>
+<div class="tools">
+<button class="btn" id="dir" title="Enter">Typing across</button>
+<button class="btn" id="blank" aria-pressed="false" title="Shift + letter, or ? then a letter">Next tile is a blank</button>
+<button class="btn" id="undo" title="Ctrl+Z">Undo</button>
+<button class="btn" id="redo" title="Ctrl+Y">Redo</button>
+<button class="btn" id="clr">Clear board</button>
+</div>
+<p class="hint">Click a square and type. <kbd>Shift</kbd>+letter, or <kbd>?</kbd> then a letter, places a blank. <kbd>Enter</kbd> turns the arrow, <kbd>Space</kbd> clears a square, <kbd>Tab</kbd> moves between board, racks and bag.</p>
+</div>
+</section>
+
+<section id="side" aria-label="Settings and file">
+<div class="panel">
+<h2>Scores and turn</h2>
+<div class="row2">
+<label class="f">Your score<input id="ps" type="number" inputmode="numeric" min="0"></label>
+<label class="f">Their score<input id="os" type="number" inputmode="numeric" min="0"></label>
+</div>
+<div class="seg" role="group" aria-label="Who moves first"><button data-t="PLAYER">You move first</button><button data-t="OPPONENT">They move first</button></div>
+</div>
+<div class="panel">
+<h2>Bag</h2>
+<div class="rack" data-f="bag" style="grid-template-columns:minmax(0,1fr)"><div class="tray" id="t-bag"></div></div>
+<div class="acts"><button class="btn" id="fill">Fill with unseen tiles</button><button class="btn" id="empty">Empty the bag</button></div>
+</div>
+<div class="panel">
+<h2>Unseen tiles</h2>
+<div class="pool" id="pool"></div>
+<p class="note">Counted against the standard English set. Choose a tile to add it where you are typing.</p>
+</div>
+<div class="panel">
+<div class="ph"><h2>Position file</h2><button class="btn" id="copy">Copy</button></div>
+<div class="row2">
+<label class="f">Name<input id="nm" autocomplete="off" spellcheck="false"></label>
+<label class="f">Open a saved position<select id="ld"></select></label>
+</div>
+<p class="path" id="path"></p>
+<div class="acts"><button class="btn go" id="save">Save</button><button class="btn" id="quit">Close builder</button></div>
+<div class="ask" id="ask" hidden><span id="askt"></span><button class="btn go" id="asky"></button><button class="btn" id="askn">Cancel</button></div>
+<p id="msg" role="status"></p>
+<pre id="pre"></pre>
+</div>
+</section>
+</main>
+
+<script type="application/json" id="cfg">{"builder":0}</script>
+<script>
+{
+const DIST={A:9,B:2,C:2,D:4,E:12,F:2,G:3,H:2,I:9,J:1,K:1,L:4,M:2,N:6,O:8,P:2,Q:1,R:6,S:4,T:6,U:4,V:2,W:2,X:1,Y:2,Z:1,'?':2};
+const VAL={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
+const PREM={};
+const put=(k,list)=>list.forEach(([r,c])=>{for(const[a,b]of[[r,c],[c,r],[14-r,c],[r,14-c],[14-r,14-c],[c,14-r],[14-c,r],[14-c,14-r]])PREM[a*15+b]=k});
+put('tw',[[0,0],[0,7]]);put('dw',[[1,1],[2,2],[3,3],[4,4]]);put('tl',[[1,5],[5,5]]);put('dl',[[0,3],[2,6],[3,7],[6,6]]);PREM[112]='st';
+const CFG=JSON.parse(document.getElementById('cfg').textContent);
+const OFF='exhaustive is no longer running, so this page cannot save. Copy the file text instead, or start the builder again.';
+const $=s=>document.getElementById(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fresh=()=>({board:Array(225).fill(''),pr:[],or:[],bag:[],ps:'0',os:'0',turn:'PLAYER',name:'my-position'});
+function parse(text){const s=fresh();let sec='',rows=[];
+ for(const raw of text.replace(/^﻿/,'').split(/\r?\n/)){const line=raw.trim();if(!line||line[0]==='#')continue;const h=line.toLowerCase();
+  if(h.endsWith(':')&&['board','player rack','opponent rack','bag','player score','opponent score','turn'].includes(h.slice(0,-1).trim())){sec=h.slice(0,-1).trim();continue}
+  const v=line.replace(/\s+/g,'');
+  if(sec==='board'&&rows.length<15)rows.push(v);
+  else if(sec==='player rack')s.pr=[...v.toUpperCase()];
+  else if(sec==='opponent rack')s.or=[...v.toUpperCase()];
+  else if(sec==='bag')s.bag.push(...v.toUpperCase());
+  else if(sec==='player score')s.ps=v;else if(sec==='opponent score')s.os=v;else if(sec==='turn')s.turn=v.toUpperCase()==='OPPONENT'?'OPPONENT':'PLAYER'}
+ rows.forEach((row,r)=>[...row].slice(0,15).forEach((ch,c)=>{s.board[r*15+c]=/[A-Za-z]/.test(ch)?ch:''}));return s}
+function fileText(s){const rows=[];for(let r=0;r<15;r++){let line='';for(let c=0;c<15;c++)line+=s.board[r*15+c]||'.';rows.push(line)}
+ return'Board:\n'+rows.join('\n')+'\n\nPlayer Rack:\n'+s.pr.join('')+'\n\nOpponent Rack:\n'+s.or.join('')+'\n\n'+(s.bag.length?'Bag:\n'+s.bag.join('')+'\n\n':'')+'Player Score:\n'+(s.ps===''?'0':s.ps)+'\n\nOpponent Score:\n'+(s.os===''?'0':s.os)+'\n\nTurn:\n'+s.turn+'\n'}
+let S=CFG.text?parse(CFG.text):fresh();S.name=CFG.name||'my-position';
+let saved=CFG.text?fileText(S):'',closed=false;
+let field='board',cur={r:7,c:7,across:true},blankNext=false,lastPlaced=-1;
+const hist=[],fut=[];
+const dirty=()=>!closed&&fileText(S)!==(saved||fileText(fresh()));
+function change(fn){const before=JSON.stringify(S);fn();if(JSON.stringify(S)!==before){hist.push(before);if(hist.length>300)hist.shift();fut.length=0}render()}
+function undo(){if(!hist.length)return;fut.push(JSON.stringify(S));S=JSON.parse(hist.pop());lastPlaced=-1;render()}
+function redo(){if(!fut.length)return;hist.push(JSON.stringify(S));S=JSON.parse(fut.pop());lastPlaced=-1;render()}
+function tileHTML(ch,extra){const bl=ch>='a'&&ch<='z';return'<div class="t'+(bl?' b':'')+(extra||'')+'">'+esc(ch)+(bl||ch==='?'?'':'<sub>'+(VAL[ch]||'')+'</sub>')+'</div>'}
+function drawBoard(){let h='<div></div>';for(let c=0;c<15;c++)h+='<div class="lab">'+String.fromCharCode(65+c)+'</div>';
+ for(let r=0;r<15;r++){h+='<div class="lab">'+(r+1)+'</div>';for(let c=0;c<15;c++){const i=r*15+c,ch=S.board[i],pr=PREM[i]||'',at=field==='board'&&r===cur.r&&c===cur.c;
+  h+='<div class="sq '+pr+(at?' cur '+(cur.across?'a':'d'):'')+'" data-i="'+i+'">'+(ch?tileHTML(ch,i===lastPlaced?' fresh':''):({tw:'TW',dw:'DW',tl:'TL',dl:'DL',st:'★'}[pr]||''))+'</div>'}}
+ $('board').innerHTML=h;$('bw').classList.toggle('on',field==='board')}
+function drawTray(k,max){const a=S[k];let h='';a.forEach((ch,i)=>{h+='<button class="slot" data-rm="'+k+':'+i+'" title="Remove '+(ch==='?'?'blank':esc(ch))+'">'+tileHTML(ch)+'</button>'});
+ if(field===k)h+='<span class="caret" aria-hidden="true"></span>';else if(!max&&!a.length)h+='<span class="none">Empty, as in an empty-bag endgame. Click here to type tiles in.</span>';
+ if(max)for(let i=a.length;i<max;i++)h+='<span class="slot" aria-hidden="true"></span>';
+ $('t-'+k).innerHTML=h;$('t-'+k).classList.toggle('on',field===k)}
+function used(){const u={};const add=ch=>{const k=ch>='a'&&ch<='z'?'?':ch.toUpperCase();u[k]=(u[k]||0)+1};S.board.forEach(ch=>ch&&add(ch));[...S.pr,...S.or,...S.bag].forEach(add);return u}
+function drawPool(){const u=used();$('pool').innerHTML=Object.keys(DIST).map(k=>{const left=DIST[k]-(u[k]||0);return'<button class="pt'+(left===0?' zero':left<0?' over':'')+'" data-add="'+k+'" title="'+(k==='?'?'Blank':k)+': '+left+' unseen">'+tileHTML(k)+'<i>'+(left<0?'−'+(-left):left)+'</i></button>'}).join('')}
+function slug(s){return s.trim().replace(/\.(spos|txt)$/i,'').replace(/[^A-Za-z0-9 _.-]+/g,'').replace(/\s+/g,'-').replace(/^[.-]+|[.-]+$/g,'')||'my-position'}
+function render(){drawBoard();drawTray('pr',7);drawTray('or',7);drawTray('bag',0);drawPool();
+ if(document.activeElement!==$('ps'))$('ps').value=S.ps;if(document.activeElement!==$('os'))$('os').value=S.os;if(document.activeElement!==$('nm'))$('nm').value=S.name;
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.turn));
+ $('dir').textContent=cur.across?'Typing across':'Typing down';$('blank').setAttribute('aria-pressed',blankNext);
+ $('undo').disabled=!hist.length;$('redo').disabled=!fut.length;
+ $('path').textContent='Saves to '+CFG.dir+slug(S.name)+CFG.ext;$('pre').textContent=fileText(S)}
+function files(list){$('ld').innerHTML='<option value="">'+(list.length?'Choose…':'Nothing saved yet')+'</option>'+list.map(n=>'<option>'+esc(n)+'</option>').join('')}
+function step(d){const dr=cur.across?0:d,dc=cur.across?d:0;cur.r=Math.max(0,Math.min(14,cur.r+dr));cur.c=Math.max(0,Math.min(14,cur.c+dc))}
+function typeChar(ch,shift){
+ if(field==='board'){if(ch==='?'){blankNext=!blankNext;render();return}if(!/[a-z]/i.test(ch))return;const i=cur.r*15+cur.c,t=(shift||blankNext)?ch.toLowerCase():ch.toUpperCase();blankNext=false;lastPlaced=i;change(()=>{S.board[i]=t});step(1);render();return}
+ if(!/[a-z?]/i.test(ch))return;const a=S[field];if(field!=='bag'&&a.length>=7)return;change(()=>a.push(ch.toUpperCase()))}
+function backspace(){
+ if(field==='board'){let i=cur.r*15+cur.c;if(!S.board[i]){step(-1);i=cur.r*15+cur.c}lastPlaced=-1;change(()=>{S.board[i]=''});return}
+ change(()=>S[field].pop())}
+const order=['board','pr','or','bag'];
+function setField(f){field=f;blankNext=false;lastPlaced=-1;render();$('ki').focus({preventScroll:true})}
+document.addEventListener('keydown',e=>{
+ if(closed)return;const t=e.target;if((t.tagName==='INPUT'&&t.id!=='ki')||t.tagName==='SELECT')return;
+ if(e.ctrlKey||e.metaKey){const k=e.key.toLowerCase();if(k==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(k==='y'){e.preventDefault();redo()}else if(k==='s'){e.preventDefault();save(false)}return}
+ if(t.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
+ const k=e.key;
+ if(k==='Tab'){e.preventDefault();setField(order[(order.indexOf(field)+(e.shiftKey?3:1))%4]);return}
+ if(k==='Backspace'){e.preventDefault();backspace();return}
+ if(field==='board'){
+  if(k==='Delete'){e.preventDefault();const i=cur.r*15+cur.c;change(()=>{S.board[i]=''});return}
+  if(k==='Enter'){e.preventDefault();cur.across=!cur.across;render();return}
+  if(k===' '||k==='.'){e.preventDefault();const i=cur.r*15+cur.c;change(()=>{S.board[i]=''});step(1);render();return}
+  const mv={ArrowRight:[0,1,true],ArrowLeft:[0,-1,true],ArrowDown:[1,0,false],ArrowUp:[-1,0,false]}[k];
+  if(mv){e.preventDefault();cur.r=Math.max(0,Math.min(14,cur.r+mv[0]));cur.c=Math.max(0,Math.min(14,cur.c+mv[1]));cur.across=mv[2];render();return}}
+ if(k.length===1){e.preventDefault();typeChar(k,e.shiftKey&&/[a-z]/i.test(k))}});
+const ki=$('ki');ki.value=' ';
+ki.addEventListener('input',e=>{if(e.inputType==='deleteContentBackward')backspace();else if(e.data)for(const ch of e.data)typeChar(ch,false);ki.value=' '});
+$('board').addEventListener('click',e=>{const sq=e.target.closest('.sq');if(!sq)return;const i=+sq.dataset.i,r=Math.floor(i/15),c=i%15;if(field==='board'&&r===cur.r&&c===cur.c)cur.across=!cur.across;else{cur.r=r;cur.c=c}setField('board')});
+document.querySelectorAll('.rack').forEach(el=>el.addEventListener('click',e=>{const rm=e.target.closest('[data-rm]');if(rm){const[k,i]=rm.dataset.rm.split(':');change(()=>S[k].splice(+i,1))}setField(el.dataset.f)}));
+$('pool').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(!b)return;const k=b.dataset.add;if(field==='board'){if(k==='?'){blankNext=true;render()}else typeChar(k,false)}else typeChar(k,false);$('ki').focus({preventScroll:true})});
+$('dir').onclick=()=>{cur.across=!cur.across;setField('board')};
+$('blank').onclick=()=>{if(field==='board'){blankNext=!blankNext;render();$('ki').focus({preventScroll:true})}else typeChar('?',false)};
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('clr').onclick=()=>{change(()=>{S.board=Array(225).fill('')});say('Board cleared. Undo brings it back.')};
+$('fill').onclick=()=>{const u=used(),add=[];for(const k in DIST)for(let n=DIST[k]-(u[k]||0);n>0;n--)add.push(k);change(()=>S.bag.push(...add));say(add.length?'Added '+add.length+' unseen tiles to the bag.':'No unseen tiles left to add.')};
+$('empty').onclick=()=>change(()=>{S.bag=[]});
+$('ps').oninput=e=>change(()=>{S.ps=e.target.value.replace(/[^0-9]/g,'')});
+$('os').oninput=e=>change(()=>{S.os=e.target.value.replace(/[^0-9]/g,'')});
+$('nm').oninput=e=>{S.name=e.target.value;render()};
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>change(()=>{S.turn=b.dataset.t}));
+function say(t,kind){$('msg').textContent=t;$('msg').className=kind||''}
+function ask(text,yes,go){$('askt').textContent=text;$('asky').textContent=yes;$('ask').hidden=false;$('asky').onclick=()=>{$('ask').hidden=true;go()};$('askn').onclick=()=>{$('ask').hidden=true;say('')};$('askn').focus()}
+async function call(path,body){const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}return{status:r.status,ok:r.ok,j}}
+$('ld').onchange=async e=>{const n=e.target.value;e.target.value='';if(!n)return;
+ try{const r=await call('open?name='+encodeURIComponent(n));if(!r.ok){say(r.j.error||'Could not open '+n+'.','bad');return}
+  change(()=>{S=parse(r.j.text);S.name=n.replace(/\.(spos|txt)$/i,'')});saved=fileText(S);say('Opened '+n+'. Undo goes back to what you had.','ok')}
+ catch(err){say(OFF,'bad')}};
+async function save(over){$('ask').hidden=true;const text=fileText(S);
+ try{const r=await call('save',{name:slug(S.name),text,overwrite:over});
+  if(r.status===409){say('');ask(r.j.path+' already exists.','Replace it',()=>save(true));return}
+  if(!r.ok){say(r.j.error||'Saving failed.','bad');return}
+  saved=text;S.name=r.j.name.replace(/\.spos$/i,'');files(r.j.files||[]);render();say('Saved '+r.j.path+'. Search it with: exhaustive -pos '+r.j.name,'ok')}
+ catch(err){say(OFF,'bad')}}
+$('save').onclick=()=>save(false);
+async function quit(){$('ask').hidden=true;
+ try{await call('close',{})}catch(err){}
+ closed=true;$('sub').textContent='Closed. Search a saved position with exhaustive -pos <name>.';
+ $('main').innerHTML='<section class="done"><h2>The builder has closed</h2><p>exhaustive has exited. You can close this tab.</p></section>'}
+$('quit').onclick=()=>dirty()?ask('You have changes that are not saved.','Close without saving',quit):quit();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(fileText(S));say('Copied the file text.','ok')}catch(e){say('Copying is blocked here. Select the text below instead.','bad')}};
+addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
+addEventListener('pagehide',()=>{if(!closed)navigator.sendBeacon('gone?page='+CFG.page)});
+files(CFG.files||[]);
+if(CFG.text)say('Opened '+CFG.name+'. Saving writes '+CFG.dir+slug(CFG.name)+CFG.ext+'.','ok');
+render();$('ki').focus({preventScroll:true});
+}
+</script>
+</body>
+</html>
